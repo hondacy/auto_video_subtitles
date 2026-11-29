@@ -1,3 +1,4 @@
 .vscode/launch.json
 .venv/
 .DS_Store
+*.pyc
