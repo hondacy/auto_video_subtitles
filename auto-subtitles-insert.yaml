@@ -17,3 +17,21 @@ subtitles_style:
   BackColour: "000000"
   Outline: "1"
   Shadow: "2"
+  MarginV: "30" # Vertical distance (pixels) of the subtitle from the bottom of the frame; increase to raise subtitles higher up
+  # OutlineColour: "000000" # Outline color (defaults to BackColour) — keep dark so light text stays readable
+
+# --- Optional extras (all off by default; uncomment to use) ---
+
+# Stamp PlayResX/Y from the source video so FontSize is in REAL PIXELS. Without this, libass assumes a
+# 384x288 script and scales the font up, which makes it look huge on tall/portrait (e.g. 1080x2400) video.
+# When enabled, use a pixel-based FontSize (~56-72 reads well on phone-format video).
+# play_res: "video"   # or [1080, 2400] for an explicit resolution
+
+# Append a still image as the last few seconds of the video (scaled + letterboxed, silent audio).
+# Requires burn_in: true.
+# append_image: "proccessing/ENDING.jpeg"
+# append_image_duration: 5
+
+# Cap the output file size using a two-pass encode at a computed bitrate. Requires burn_in: true.
+# max_output_mb: 175
+# audio_bitrate_kbps: 128   # audio bitrate used whenever audio is re-encoded (append or size-cap)

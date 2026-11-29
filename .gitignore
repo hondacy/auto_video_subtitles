@@ -2,3 +2,5 @@
 .venv/
 .DS_Store
 *.pyc
+local_save/
+__pycache__/
