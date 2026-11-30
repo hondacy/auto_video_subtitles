@@ -51,6 +51,7 @@ def load_settings(config_path="auto-subtitles-insert.yaml"):
     settings.setdefault("max_output_mb", None)        # cap output size via two-pass encode, or None
     settings.setdefault("audio_bitrate_kbps", 128)    # audio bitrate used when re-encoding audio
     settings.setdefault("size_safety_margin", 0.95)   # fraction of max_output_mb to actually target
+    settings.setdefault("subtitle_rtl", "auto")       # "auto" detects Hebrew/Arabic; True/False forces it
     return settings
 
 
@@ -132,8 +133,43 @@ def escape_ass_text(text):
     return text.replace("{", "\\{").replace("}", "\\}")
 
 
-def build_ass_file(subtitle_path, ass_path, style, play_res=None):
+# Bidirectional control characters. Wrapping each visual line in an explicit right-to-left embedding
+# (RLE ... PDF) forces RTL layout regardless of libass's base paragraph direction, so neutral
+# punctuation at the end of a Hebrew/Arabic sentence (?, !, .) sits on the left where it belongs
+# instead of jumping to the start of the line.
+_RLE = "‫"
+_PDF = "‬"
+
+
+def apply_rtl(text):
+    # Wrap each hard-break (\N) segment separately so the embedding does not span line breaks.
+    return "\\N".join(f"{_RLE}{segment}{_PDF}" for segment in text.split("\\N"))
+
+
+# Characters from right-to-left scripts: Hebrew and Arabic (incl. their presentation forms).
+_RTL_CHARS_RE = re.compile(
+    "[֐-׿؀-ۿݐ-ݿࢠ-ࣿיִ-﷿ﹰ-﻿]"
+)
+
+
+def contains_rtl(text):
+    return bool(_RTL_CHARS_RE.search(text))
+
+
+def should_use_rtl(rtl_setting, entries):
+    """Decide whether to RTL-wrap lines. rtl_setting is True/False to force it, or "auto"
+    (the default) to turn it on automatically when the subtitles contain Hebrew/Arabic text."""
+    if rtl_setting is True:
+        return True
+    if rtl_setting is False:
+        return False
+    # "auto" (or anything else): detect from the subtitle content.
+    return any(contains_rtl(text) for _, _, text in entries)
+
+
+def build_ass_file(subtitle_path, ass_path, style, play_res=None, rtl="auto"):
     entries = parse_srt(subtitle_path)
+    use_rtl = should_use_rtl(rtl, entries)
 
     script_info = [
         "[Script Info]",
@@ -160,7 +196,10 @@ def build_ass_file(subtitle_path, ass_path, style, play_res=None):
     ]
 
     for start, end, text in entries:
-        lines.append(f"Dialogue: 0,{start},{end},Default,,0,0,0,,{escape_ass_text(text)}")
+        rendered = escape_ass_text(text)
+        if use_rtl:
+            rendered = apply_rtl(rendered)
+        lines.append(f"Dialogue: 0,{start},{end},Default,,0,0,0,,{rendered}")
 
     ass_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -491,7 +530,7 @@ def main():
         play_res = resolve_play_res(settings, media)
 
         ass_file = output_dir / f"{video_path.stem}.ass"
-        build_ass_file(subtitle_file, ass_file, style, play_res)
+        build_ass_file(subtitle_file, ass_file, style, play_res, settings["subtitle_rtl"])
 
         output_suffix = video_path.suffix if settings["burn_in"] else ".mkv"
         output_video = output_dir / f"{video_path.stem}_subtitled_ass{output_suffix}"

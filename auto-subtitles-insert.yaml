@@ -35,3 +35,9 @@ subtitles_style:
 # Cap the output file size using a two-pass encode at a computed bitrate. Requires burn_in: true.
 # max_output_mb: 175
 # audio_bitrate_kbps: 128   # audio bitrate used whenever audio is re-encoded (append or size-cap)
+
+# Right-to-left scripts (Hebrew, Arabic): wrap each line in RTL control characters so sentence-final
+# punctuation (?, !, .) renders on the correct (left) side instead of jumping to the start of the line.
+# Default is "auto": it detects Hebrew/Arabic in the subtitles and turns RTL on by itself.
+# Set true to always force it, or false to disable.
+# subtitle_rtl: "auto"
